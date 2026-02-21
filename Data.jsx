@@ -1,190 +1,141 @@
 import React, { useEffect, useState } from "react";
-import { getDatabase, set, ref, onValue, remove } from "firebase/database";
-import { app } from "./Firebase";
-
-const database = getDatabase(app);
+import { ref, set, onValue, remove } from "firebase/database";
+import { database } from "./firebase";
+import { User, Mail, Pencil, Trash2 } from "lucide-react";
 
 export default function Data() {
-  const [username, setUsername] = useState("");
-  const [email, setEmail] = useState("");
-  const [users, setUsers] = useState({});
-  const [editId, setEditId] = useState(null);
+  const [nameInput, setNameInput] = useState("");
+  const [emailInput, setEmailInput] = useState("");
+  const [userList, setUserList] = useState({});
+  const [selectedId, setSelectedId] = useState(null);
 
   useEffect(() => {
-    const userRef = ref(database, "users/");
-    onValue(userRef, (snapshot) => {
-      setUsers(snapshot.val() || {});
+    const usersRef = ref(database, "users");
+    onValue(usersRef, (snapshot) => {
+      setUserList(snapshot.val() || {});
     });
   }, []);
 
-  function SendData() {
-    if (!username || !email) {
-      alert("Please fill all fields");
-      return;
-    }
+  const handleSubmit = async () => {
+    if (!nameInput.trim() || !emailInput.trim()) return;
 
-    const id = editId ? editId : Date.now();
+    const uniqueId = selectedId ? selectedId : Date.now();
 
-    set(ref(database, "users/" + id), {
-      username,
-      email,
+    await set(ref(database, `users/${uniqueId}`), {
+      name: nameInput,
+      email: emailInput,
     });
 
-    setUsername("");
-    setEmail("");
-    setEditId(null);
-  }
+    setNameInput("");
+    setEmailInput("");
+    setSelectedId(null);
+  };
 
-  function EditUser(id) {
-    setUsername(users[id].username);
-    setEmail(users[id].email);
-    setEditId(id);
-  }
+  const handleEdit = (id) => {
+    setNameInput(userList[id].name);
+    setEmailInput(userList[id].email);
+    setSelectedId(id);
+  };
 
-  function DeleteUser(id) {
-    if (window.confirm("Delete this user?")) {
-      remove(ref(database, "users/" + id));
-    }
-  }
+  const handleDelete = async (id) => {
+    await remove(ref(database, `users/${id}`));
+  };
 
   return (
-    <div style={styles.page}>
-      <div style={styles.card}>
-        <h2 style={styles.title}>
-          {editId ? "Update User" : "Create User"}
-        </h2>
+    <div className="min-h-screen bg-black text-white flex justify-center items-center px-6 py-12">
+      <div className="w-full max-w-4xl space-y-12">
 
-        <input
-          style={styles.input}
-          type="text"
-          placeholder="Username"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-        />
+        <div className="text-center space-y-4">
+          <h1 className="text-4xl font-light tracking-wide">
+            User Management
+          </h1>
+          <div className="h-px bg-white/20 w-full"></div>
+        </div>
 
-        <input
-          style={styles.input}
-          type="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
+        <div className="space-y-8">
 
-        <button style={styles.mainBtn} onClick={SendData}>
-          {editId ? "Update" : "Save"}
-        </button>
-      </div>
+          <div className="flex items-center border-b border-white/30 focus-within:border-white transition">
+            <User size={18} className="text-white/50 mr-4" />
+            <input
+              type="text"
+              placeholder="Full Name"
+              value={nameInput}
+              onChange={(e) => setNameInput(e.target.value)}
+              className="w-full bg-transparent py-3 focus:outline-none placeholder-white/40"
+            />
+          </div>
 
-      <div style={styles.card}>
-        <h3 style={{ marginBottom: "15px" }}>Users List</h3>
+          <div className="flex items-center border-b border-white/30 focus-within:border-white transition">
+            <Mail size={18} className="text-white/50 mr-4" />
+            <input
+              type="email"
+              placeholder="Email Address"
+              value={emailInput}
+              onChange={(e) => setEmailInput(e.target.value)}
+              className="w-full bg-transparent py-3 focus:outline-none placeholder-white/40"
+            />
+          </div>
 
-        <table style={styles.table}>
-          <thead>
-            <tr>
-              <th>Username</th>
-              <th>Email</th>
-              <th>Action</th>
-            </tr>
-          </thead>
+          <button
+            onClick={handleSubmit}
+            className="w-full border border-white py-3 text-sm uppercase tracking-widest hover:bg-white hover:text-black transition duration-300"
+          >
+            {selectedId ? "Update User" : "Save User"}
+          </button>
+        </div>
 
-          <tbody>
-            {Object.keys(users).length === 0 ? (
-              <tr>
-                <td colSpan="3" style={styles.empty}>
-                  No users found
-                </td>
-              </tr>
-            ) : (
-              Object.keys(users).map((id) => (
-                <tr key={id}>
-                  <td>{users[id].username}</td>
-                  <td>{users[id].email}</td>
-                  <td>
-                    <button
-                      style={styles.editBtn}
-                      onClick={() => EditUser(id)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      style={styles.deleteBtn}
-                      onClick={() => DeleteUser(id)}
-                    >
-                      Delete
-                    </button>
-                  </td>
+        <div className="h-px bg-white/20"></div>
+
+        <div>
+          {Object.keys(userList).length === 0 ? (
+            <p className="text-center text-white/40">
+              No users available
+            </p>
+          ) : (
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-white/20 text-white/60 text-xs uppercase tracking-widest">
+                  <th className="py-4 text-left">Name</th>
+                  <th className="py-4 text-left">Email</th>
+                  <th className="py-4 text-end">Actions</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              </thead>
+
+              <tbody>
+                {Object.entries(userList).map(([id, user]) => (
+                  <tr
+                    key={id}
+                    className="border-b border-white/10 hover:bg-white/5 transition"
+                  >
+                    <td className="py-4 align-middle">{user.name}</td>
+                    <td className="py-4 align-middle">{user.email}</td>
+
+                    <td className="py-4 align-middle">
+                      <div className="flex justify-end items-center gap-6">
+                        <button
+                          onClick={() => handleEdit(id)}
+                          className="flex items-center justify-center text-white/60 hover:text-white transition"
+                        >
+                          <Pencil size={18} />
+                        </button>
+
+                        <button
+                          onClick={() => handleDelete(id)}
+                          className="flex items-center justify-center text-white/60 hover:text-white transition"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      </div>
+                    </td>
+
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+
       </div>
     </div>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: "100vh",
-    background: "linear-gradient(135deg, #1d2671, #c33764)",
-    padding: "40px",
-    fontFamily: "Segoe UI, sans-serif",
-  },
-  card: {
-    background: "#fff",
-    maxWidth: "500px",
-    margin: "0 auto 30px",
-    padding: "30px",
-    borderRadius: "14px",
-    boxShadow: "0 12px 30px rgba(0,0,0,0.2)",
-  },
-  title: {
-    textAlign: "center",
-    marginBottom: "25px",
-    color: "#333",
-  },
-  input: {
-    width: "100%",
-    padding: "14px",
-    marginBottom: "14px",
-    borderRadius: "10px",
-    border: "1px solid #ccc",
-    fontSize: "15px",
-  },
-  mainBtn: {
-    width: "100%",
-    padding: "14px",
-    background: "#c33764",
-    color: "#fff",
-    border: "none",
-    borderRadius: "10px",
-    fontSize: "16px",
-    cursor: "pointer",
-  },
-  table: {
-    width: "100%",
-    borderCollapse: "collapse",
-  },
-  editBtn: {
-    background: "#4caf50",
-    color: "#fff",
-    border: "none",
-    padding: "6px 12px",
-    margin: "8px",
-    borderRadius: "6px",
-    cursor: "pointer",
-  },
-  deleteBtn: {
-    background: "#f44336",
-    color: "#fff",
-    border: "none",
-    padding: "6px 12px",
-    borderRadius: "6px",
-    cursor: "pointer",
-  },
-  empty: {
-    textAlign: "center",
-    padding: "20px",
-    color: "#777",
-  },
-};
